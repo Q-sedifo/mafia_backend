@@ -9,15 +9,16 @@ datasource db {
 }
 
 model User {
-  id           String    @id @default(uuid())
-  email        String    @unique
-  passwordHash String
-  nickname     String?
-  avatar       String?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String
+  nickname      String?
+  avatar        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   refreshTokens RefreshToken[]
+  roomPlayers   RoomPlayer[]
 }
 
 model RefreshToken {
@@ -30,4 +31,35 @@ model RefreshToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model Room {
+  id        String   @id @default(uuid())
+  name      String
+  code      String   @unique
+  hostId    String
+  phase     RoomPhase @default(LOBBY)
+  createdAt DateTime @default(now())
+
+  players   RoomPlayer[]
+}
+
+model RoomPlayer {
+  id        String @id @default(uuid())
+  roomId    String
+  userId    String
+  isReady   Boolean @default(false)
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+}
+
+enum RoomPhase {
+  LOBBY
+  NIGHT
+  DAY_DISCUSSION
+  VOTING
+  FINISHED
 }

@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/co
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma.client';
-import { LoginDto, RegisterDto } from './dto';
+import { LoginDto, RegisterDto, RefreshDto } from './dto';
 import { Prisma } from 'generated/prisma/client';
 
 @Injectable()
@@ -70,7 +70,43 @@ export class AuthService {
     }
   }
 
+  async refresh(dto: RefreshDto) {
+    const token = await this.prisma.refreshToken.findUnique({
+      where: { token: dto.refreshToken },
+      include: { user: true },
+    });
+
+    if (!token) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    if (token.expiresAt < new Date()) {
+      throw new UnauthorizedException('Refresh token expired');
+    }
+
+    await this.prisma.refreshToken.delete({
+      where: { id: token.id },
+    });
+
+    const tokens = await this.issueTokens(token.userId);
+
+    return {
+      ...tokens,
+      user: {
+        id: token.user.id,
+        email: token.user.email,
+        nickname: token.user.nickname,
+        avatar: token.user.avatar,
+      },
+    };
+  }
+
+
   private async issueTokens(userId: string) {
+    await this.prisma.refreshToken.deleteMany({
+      where: { userId },
+    });
+    
     const payload = { sub: userId };
 
     const accessToken = await this.jwt.signAsync(payload, {
