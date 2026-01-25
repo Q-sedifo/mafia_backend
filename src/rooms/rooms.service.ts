@@ -162,7 +162,7 @@ export class RoomsService {
       },
     });
 
-    return activeRoomPlayer ?? null;
+    return activeRoomPlayer || { roomId: null };
   }
 
   private generateCode() {

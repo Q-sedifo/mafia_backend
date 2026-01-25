@@ -110,7 +110,7 @@ export class AuthService {
     const payload = { sub: userId };
 
     const accessToken = await this.jwt.signAsync(payload, {
-      expiresIn: '15m',
+      expiresIn: '30m',
     });
 
     const refreshToken = crypto.randomUUID();
